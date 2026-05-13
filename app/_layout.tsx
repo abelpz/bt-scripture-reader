@@ -1,24 +1,31 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import '../global.css';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+import { getRawDb } from '@/db/database';
+import { useSettingsStore } from '@/store/settingsStore';
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  useEffect(() => {
+    useSettingsStore.getState().hydrate();
+    try {
+      getRawDb();
+    } catch (e) {
+      console.warn('SQLite init:', e);
+    }
+  }, []);
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      {/* StatusBar.style is Expo's light/dark enum, not a RN Style object */}
+      {/* eslint-disable-next-line react/style-prop-object -- expo-status-bar API */}
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerTitle: 'Scripture Reader' }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+        <Stack.Screen name="read/[translationId]/[bookCode]/[chapter]" />
       </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
