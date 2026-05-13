@@ -3,11 +3,11 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "scripts": {
-    "start": "expo start",
+    "start": "node ./expo-no-api-cache.cjs start",
     "reset-project": "node ./scripts/reset-project.js",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
+    "android": "node ./expo-no-api-cache.cjs start --android",
+    "ios": "node ./expo-no-api-cache.cjs start --ios",
+    "web": "node ./expo-no-api-cache.cjs start --web",
     "lint": "expo lint"
   },
   "dependencies": {
