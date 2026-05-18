@@ -1,0 +1,13 @@
+{
+  "bibles": [
+    {
+      "id": "xsu-tji",
+      "source": "C:/path/to/xsu_tji.zip",
+      "label": "Tiosö jãpalowi itö tosokama",
+      "languageGuess": {
+        "code": "xsu",
+        "name": "Sanuma"
+      }
+    }
+  ]
+}

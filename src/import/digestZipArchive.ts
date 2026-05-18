@@ -44,7 +44,7 @@ export async function digestZipArchive(uri: string): Promise<{
     if (!zf || zf.dir) continue;
 
     const usfm = (await zf.async('string')) as string;
-    const bookCode = b.identifier.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3) || 'UNK';
+    const bookCode = b.identifier.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'UNK';
     volumesMap.set(bookCode, usfm);
   }
 

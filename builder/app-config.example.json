@@ -1,0 +1,15 @@
+{
+  "name": "Scripture Reader",
+  "androidPackage": "org.bttoolkit.scripturereader",
+  "iosBundleIdentifier": "org.bttoolkit.scripturereader",
+  "androidIconBackgroundColor": "#121212",
+  "icons": {
+    "iosLight": "C:/path/to/ios-light.png",
+    "iosDark": "C:/path/to/ios-dark.png",
+    "iosTinted": "C:/path/to/ios-tinted.png",
+    "androidAdaptiveForeground": "C:/path/to/adaptive-icon.png",
+    "androidMonochrome": "C:/path/to/android-monochrome.png",
+    "splash": "C:/path/to/splash-icon.png",
+    "splashBackground": "C:/path/to/startup-background.png"
+  }
+}

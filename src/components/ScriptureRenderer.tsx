@@ -1,83 +1,158 @@
-import type { ProcessedScripture } from '@bt-toolkit/usfm-processor';
-import React, { useMemo } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import React, { useEffect, useRef } from 'react';
 import {
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
   View,
-  useColorScheme,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 
+import type { ScriptureParagraphBlock } from '@/domain/reader/scriptureBlocks';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useAppPalette } from '@/theme/palette';
 
 export interface ScriptureRendererProps {
-  /** Full book USFM — component filters to `chapterOnly` internally */
-  scripture: ProcessedScripture | null;
-  chapterOnly?: number;
+  blocks: ScriptureParagraphBlock[];
   bookDisplayName?: string;
+  scrollToVerse?: number;
+  contentContainerPaddingBottom?: number;
+  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  scrollEventThrottle?: number;
 }
 
-/**
- * Lightweight reader forked from foundations-bt: renders flattened verses for one chapter when provided.
- */
 export function ScriptureRenderer({
-  scripture,
-  chapterOnly,
+  blocks,
   bookDisplayName,
+  scrollToVerse,
+  contentContainerPaddingBottom = 24,
+  onScroll,
+  scrollEventThrottle,
 }: ScriptureRendererProps) {
-  const theme = useColorScheme();
-  const fontScale = useSettingsStore((s) => s.fontScale);
+  const palette = useAppPalette();
+  const fontScale = useSettingsStore((state) => state.fontScale);
+  const fontFamilySetting = useSettingsStore((state) => state.fontFamily);
+  const scrollRef = useRef<ScrollView>(null);
+  const didAutoScroll = useRef(false);
 
-  const lines = useMemo(() => {
-    if (!scripture?.chapters?.length) return [];
-    const chs =
-      chapterOnly != null ? scripture.chapters.filter((c) => c.number === chapterOnly) : scripture.chapters;
-    const verses: Array<{ chap: number; num: number; text: string }> = [];
-    for (const ch of chs) {
-      for (const v of ch.verses) {
-        verses.push({ chap: ch.number, num: v.number, text: v.text });
-      }
-    }
-    return verses;
-  }, [scripture, chapterOnly]);
+  const baseFont = 18 * fontScale;
+  const lineHeight = 30 * fontScale;
+  const verseMarkSize = 11 * fontScale;
+  const readerFontFamily =
+    fontFamilySetting === 'serif'
+      ? Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' })
+      : fontFamilySetting === 'mono'
+        ? Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' })
+        : undefined;
 
-  if (!scripture || !lines.length) {
+  useEffect(() => {
+    didAutoScroll.current = false;
+  }, [blocks, scrollToVerse]);
+
+  if (!blocks.length) {
     return (
-      <View style={styles.empty}>
-        <Text style={styles.muted}>No verses to display.</Text>
+      <View style={[styles.empty, { backgroundColor: palette.surface }]} accessibilityRole="alert" accessibilityLabel="No verses for this chapter">
+        <Ionicons name="document-text-outline" size={48} color={palette.border} />
       </View>
     );
   }
 
-  const fg = theme === 'dark' ? '#e2e8f0' : '#1f2937';
-  const vn = theme === 'dark' ? '#94a3b8' : '#64748b';
+  const onParagraphLayout = (block: ScriptureParagraphBlock, event: LayoutChangeEvent) => {
+    if (scrollToVerse == null || scrollToVerse <= 1 || didAutoScroll.current || scrollRef.current == null) {
+      return;
+    }
+    const hasVerse = block.verses.some((verse) => verse.number === scrollToVerse);
+    if (!hasVerse) return;
+
+    didAutoScroll.current = true;
+    const y = event.nativeEvent.layout.y;
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: false });
+    });
+  };
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      ref={scrollRef}
+      style={[styles.container, { backgroundColor: palette.surface }]}
+      contentContainerStyle={{ paddingBottom: contentContainerPaddingBottom }}
+      showsVerticalScrollIndicator={false}
+      onScroll={onScroll}
+      scrollEventThrottle={scrollEventThrottle}
+    >
       {bookDisplayName ? (
-        <Text style={[styles.title, { color: fg, marginBottom: 12 }]}>
-          {bookDisplayName}
-          {chapterOnly != null ? ` · ${chapterOnly}` : ''}
-        </Text>
+        <Text style={[styles.title, { color: palette.fg, fontFamily: readerFontFamily }]}>{bookDisplayName}</Text>
       ) : null}
-      {lines.map((v) => (
-        <Text key={`${v.chap}-${v.num}`} style={{ marginBottom: 10 }}>
-          <Text style={[styles.verseMark, { color: vn }, { fontSize: 12 * fontScale }]}>
-            {v.num}{' '}
+      {blocks.map((block) => (
+        <View
+          key={block.id}
+          collapsable={false}
+          style={[styles.paragraph, { paddingLeft: block.indentLevel * 9 }]}
+          onLayout={(event) => onParagraphLayout(block, event)}
+        >
+          <Text
+            style={{
+              color: palette.fg,
+              fontSize: baseFont,
+              lineHeight,
+              fontFamily: readerFontFamily,
+              fontStyle: block.variant === 'quote' ? 'italic' : 'normal',
+            }}
+          >
+            {block.verses.map((verse) => (
+              <React.Fragment key={`${block.id}-${verse.number}`}>
+                <Text
+                  selectable
+                  style={[
+                    styles.verseMark,
+                    {
+                      color: palette.muted,
+                      fontSize: verseMarkSize,
+                      lineHeight,
+                      fontFamily: readerFontFamily,
+                    },
+                  ]}
+                >
+                  {verse.number}{' '}
+                </Text>
+                <Text selectable style={{ color: palette.fg, fontSize: baseFont, lineHeight, fontFamily: readerFontFamily }}>
+                  {verse.text}{' '}
+                </Text>
+              </React.Fragment>
+            ))}
           </Text>
-          <Text style={[{ fontSize: 17 * fontScale, lineHeight: 26 * fontScale, color: fg }]}>
-            {v.text}
-          </Text>
-        </Text>
+        </View>
       ))}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  empty: { flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center' },
-  muted: { color: '#64748b' },
-  title: { fontWeight: '700', fontSize: 20 },
-  verseMark: { fontWeight: '700', fontVariant: ['tabular-nums'] },
+  container: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+  },
+  empty: {
+    flex: 1,
+    padding: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  title: {
+    fontWeight: '900',
+    fontSize: 22,
+    lineHeight: 28,
+    marginBottom: 16,
+  },
+  paragraph: {
+    marginBottom: 15,
+  },
+  verseMark: {
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
 });

@@ -41,3 +41,11 @@ app-example
 # generated native folders
 /ios
 /android
+
+# local app producer inputs and generated bundled scripture assets
+/builder/app-config.json
+/builder/bundled-bibles.json
+/builder/door43-cache/
+/builder/recipes/*.json
+/assets/bundled-bibles/*
+!/assets/bundled-bibles/.gitkeep

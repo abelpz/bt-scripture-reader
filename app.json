@@ -1,28 +1,32 @@
 {
   "expo": {
-    "name": "Scripture Reader",
+    "name": "TJI",
     "slug": "bt-scripture-reader",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/ios-light.png",
     "scheme": "scripture-reader",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/images/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0f172a"
-    },
+    "backgroundColor": "#121212",
+    "primaryColor": "#121212",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "org.bttoolkit.scripturereader"
+      "bundleIdentifier": "org.idiomaspuentes.tji",
+      "icon": {
+        "light": "./assets/ios-light.png",
+        "dark": "./assets/ios-dark.png",
+        "tinted": "./assets/ios-tinted.png"
+      }
     },
     "android": {
+      "icon": "./assets/android-icon.png",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundColor": "#0f172a"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/ios-tinted.png",
+        "backgroundColor": "#0050a1"
       },
-      "package": "org.bttoolkit.scripturereader",
+      "package": "org.idiomaspuentes.tji",
       "edgeToEdgeEnabled": true
     },
     "web": {
@@ -30,7 +34,22 @@
       "favicon": "./assets/images/favicon.png",
       "bundler": "metro"
     },
-    "plugins": ["expo-router", "expo-sqlite"],
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#121212",
+          "image": "./assets/splash-icon-light.png",
+          "imageWidth": 200,
+          "dark": {
+            "backgroundColor": "#121212",
+            "image": "./assets/splash-icon-light.png"
+          }
+        }
+      ]
+    ],
     "experiments": {
       "reactCompiler": true
     }

@@ -22,6 +22,16 @@ export async function listLanguagesWithTranslations() {
   return out;
 }
 
+/** Readable label + canonical code from `languages` when present (else code as title). */
+export async function resolveLanguageDisplay(
+  languageCode: string
+): Promise<{ name: string; code: string; direction: string }> {
+  const db = getDb();
+  const lg = await db.select().from(languages).where(eq(languages.code, languageCode)).limit(1);
+  if (lg[0]) return { name: lg[0].name, code: lg[0].code, direction: lg[0].direction };
+  return { name: languageCode, code: languageCode, direction: 'ltr' };
+}
+
 export async function listTranslationsForLanguage(langCode: string) {
   return getDb()
     .select()
@@ -68,4 +78,15 @@ export async function storageBytesForTranslation(translationId: string): Promise
 
 export async function listAllTranslations() {
   return getDb().select().from(translations).orderBy(desc(translations.createdAt));
+}
+
+export async function getMostRecentTranslationWithBooks() {
+  const all = await listAllTranslations();
+  for (const translation of all) {
+    const translationBooks = await listBooksForTranslation(translation.id);
+    if (translationBooks.length > 0) {
+      return { translation, books: translationBooks };
+    }
+  }
+  return null;
 }

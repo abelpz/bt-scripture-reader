@@ -8,7 +8,7 @@ type JsonDict = Record<string, unknown>;
 function inferBookFromPath(path: string): string {
   const base = path.split(/[/\\]/).pop() ?? path;
   const m =
-    base.match(/(?:[_-])([A-Za-z]{3})\.[Uu][Ss][Ff][Mm]$/) ?? base.match(/^([A-Za-z]{3})\.[Uu][Ss][Ff][Mm]$/);
+    base.match(/(?:[_-])([A-Za-z0-9]{3})\.[Uu][Ss][Ff][Mm]$/) ?? base.match(/^([A-Za-z0-9]{3})\.[Uu][Ss][Ff][Mm]$/);
   if (m?.[1]) return m[1].slice(0, 3).toUpperCase();
   return 'UNK';
 }
@@ -28,7 +28,8 @@ function pickStr(v: unknown): string | undefined {
 /** Door43-ish manifest fields + tolerant regex fallback when YAML nesting isn't parsed fully. */
 function identityFromRcText(raw: string, parsedObj: JsonDict | null): TranslationIdentity {
   const dc = asDict(parsedObj?.['dublin_core']) ?? {};
-  const lng = asDict(parsedObj?.['language']) ?? {};
+  /** RC manifests nest target language under `dublin_core.language`, not top-level `language`. */
+  const lng = asDict(parsedObj?.['language']) ?? asDict(dc['language']) ?? {};
 
   const title =
     pickStr(dc['title']) ||
@@ -41,14 +42,19 @@ function identityFromRcText(raw: string, parsedObj: JsonDict | null): Translatio
     raw.match(/^\s*identifier:\s*['"]?([^\s'"\n]+)/im)?.[1]?.trim() ||
     'unknown';
 
+  /** Avoid `\s` after `:` — it swallows newlines+indent so `^` misses `identifier: xsu` and matches `source` → tpl. */
   const languageCode =
     pickStr(lng['identifier']) ||
-    raw.match(/language\s*:\s*[\s\S]*?^\s*identifier\s*:\s*['"]?([a-z0-9-]+)/im)?.[1]?.trim() ||
+    raw
+      .match(/(?:^|\r?\n)\s*language\s*:\s*\r?\n\s*identifier\s*:\s*['"]?([a-z0-9-]+)/i)?.[1]
+      ?.trim() ||
     'und';
 
   const languageName =
     pickStr(lng['title']) ||
-    raw.match(/language\s*:\s*[\s\S]*?^\s*title\s*:\s*['"]?([^'"\n]+)/im)?.[1]?.trim() ||
+    raw
+      .match(/(?:^|\r?\n)\s*language\s*:\s*\r?\n\s*identifier\s*:[^\r\n]+\r?\n\s*title\s*:\s*['"]?([^'"\r\n]+)/i)?.[1]
+      ?.trim() ||
     languageCode;
 
   const direction: 'ltr' | 'rtl' =

@@ -3,9 +3,9 @@ import { processUSFMSimple } from '@bt-toolkit/usfm-processor';
 
 import { getDb } from '@/db/database';
 import { books, languages, translations } from '@/db/schema';
-import { getBookDisplayName } from '@/data/bibleBooks';
-import type { ImportConflictAction, TranslationIdentity } from '@/import/types';
+import type { ImportConflictAction, ImportSource, TranslationIdentity } from '@/import/types';
 import { newId } from '@/lib/newId';
+import { resolveVernacularBookTitle } from '@/lib/vernacularBookTitle';
 
 export class SkipImport extends Error {
   readonly code = 'SKIP_IMPORT';
@@ -34,13 +34,13 @@ async function findTriple(
 }
 
 function sanitizeBookCode(code: string): string {
-  const u = code.toUpperCase().replace(/[^A-Z]/g, '');
+  const u = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (u.length >= 3) return u.slice(0, 3);
   return (u + 'XXX').slice(0, 3);
 }
 
 export async function importTranslatedBooks(payload: {
-  source: 'sideload' | 'door43';
+  source: ImportSource;
   identity: TranslationIdentity;
   subtitle?: string;
   volumes: Array<{ bookCode: string; usfm: string }>;
@@ -90,16 +90,18 @@ export async function importTranslatedBooks(payload: {
     manifestRaw: identity.manifestRaw ?? undefined,
     manifestType: identity.manifestType,
     subtitle,
+    bookContentRevision: 0,
     createdAt: now,
   });
 
   for (const vol of volumes) {
     const code = sanitizeBookCode(vol.bookCode);
     const bookId = newId();
+    const displayTitle = resolveVernacularBookTitle(vol.usfm, code);
 
     let processedJson: string | null = null;
     try {
-      const processed = processUSFMSimple(vol.usfm, getBookDisplayName(code));
+      const processed = processUSFMSimple(vol.usfm, displayTitle);
       processedJson = JSON.stringify(processed);
     } catch {
       processedJson = null;
@@ -109,7 +111,7 @@ export async function importTranslatedBooks(payload: {
       id: bookId,
       translationId,
       bookCode: code,
-      title: getBookDisplayName(code),
+      title: displayTitle,
       usfmRaw: vol.usfm,
       processedJson,
     });

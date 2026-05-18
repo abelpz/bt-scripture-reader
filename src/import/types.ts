@@ -27,3 +27,4 @@ export interface DetectedBundle {
 }
 
 export type ImportConflictAction = 'replace' | 'duplicate' | 'skip';
+export type ImportSource = 'sideload' | 'door43' | 'bundled';

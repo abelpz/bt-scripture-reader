@@ -80,7 +80,7 @@ export const BIBLE_BOOKS: BibleBook[] = [
 ];
 
 export const getBibleBookById = (id: string): BibleBook | undefined =>
-  BIBLE_BOOKS.find((book) => book.id.toLowerCase() === id.toUpperCase());
+  BIBLE_BOOKS.find((book) => book.id.toUpperCase() === id.toUpperCase());
 
 export const getBookDisplayName = (code: string): string =>
   getBibleBookById(code)?.name ?? code;

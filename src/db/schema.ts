@@ -18,6 +18,8 @@ export const translations = sqliteTable('translations', {
   manifestType: text('manifest_type'),
   /** sideload display name fallback */
   subtitle: text('subtitle'),
+  /** Increments whenever a book is added or replaced via merge (local customization). */
+  bookContentRevision: integer('book_content_revision', { mode: 'number' }).notNull().default(0),
   createdAt: integer('created_at', { mode: 'number' }).notNull(),
 });
 
